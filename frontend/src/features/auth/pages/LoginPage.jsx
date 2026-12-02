@@ -1,6 +1,22 @@
-﻿import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { login, homeForRole, clearSession } from '../../../api'
 
 function LoginPage() {
+  const navigate=useNavigate()
+  const [error,setError]=useState('')
+  const [busy,setBusy]=useState(false)
+  async function submit(e) {
+    e.preventDefault(); setError(''); setBusy(true)
+    const fields=new FormData(e.currentTarget)
+    try {
+      const result=await login(fields.get('correo'),fields.get('contrasena'))
+      const destination=homeForRole(result.rol)
+      if(!destination){clearSession(); throw new Error('Rol no reconocido')}
+      navigate(destination,{replace:true})
+    }catch(err){setError(err.message)}finally{setBusy(false)}
+  }
+
   return (
     <main className="container-fluid min-vh-100 d-flex align-items-center justify-content-center py-5">
       <div className="row w-100 justify-content-center">
@@ -20,7 +36,8 @@ function LoginPage() {
               </p>
             </div>
 
-            <form>
+            <form onSubmit={submit}>
+              {error && <div className="alert alert-danger" role="alert">{error}</div>}
               <div className="mb-3">
                 <label htmlFor="correo" className="form-label">
                   Correo electrónico
@@ -28,7 +45,7 @@ function LoginPage() {
                 <input
                   type="email"
                   className="form-control form-control-lg"
-                  id="correo"
+                  id="correo" name="correo" autoComplete="username"
                   placeholder="nombre@ejemplo.com"
                   required
                 />
@@ -41,20 +58,20 @@ function LoginPage() {
                 <input
                   type="password"
                   className="form-control form-control-lg"
-                  id="contrasena"
+                  id="contrasena" name="contrasena" autoComplete="current-password"
                   placeholder="Ingresa tu contraseña"
                   required
                 />
               </div>
 
               <div className="d-flex justify-content-end mb-4">
-                <a href="#" className="small text-decoration-none">
-                  ¿Olvidaste tu contraseña?
-                </a>
+                <span className="small text-secondary">
+                  Recuperación de contraseña no disponible
+                </span>
               </div>
 
-              <button type="submit" className="btn btn-primary btn-lg w-100">
-                Iniciar sesión
+              <button type="submit" disabled={busy} className="btn btn-primary btn-lg w-100">
+                {busy ? "Ingresando…" : "Iniciar sesión"}
               </button>
             </form>
 

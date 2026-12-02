@@ -1,4 +1,5 @@
-﻿
+import { logout } from '../../../api'
+
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -65,10 +66,10 @@ function DashboardEgresadoPage() {
         ))}
 
         <div className="mt-auto pt-4">
-          <Link to="/login" className="text-white text-decoration-none p-3 d-block">
+          <button type="button" onClick={logout} className="btn text-white text-start w-100 p-3">
             <i className="bi bi-box-arrow-left me-2"></i>
             Cerrar sesión
-          </Link>
+          </button>
         </div>
       </aside>
 

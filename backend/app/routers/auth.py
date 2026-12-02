@@ -1,4 +1,6 @@
-import hashlib
+import bcrypt
+from app.security import issue_token, current_user, revoke_token, bearer
+from fastapi.security import HTTPAuthorizationCredentials
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr
 from app.database import get_db_connection
@@ -6,7 +8,17 @@ from app.database import get_db_connection
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
 def hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode()).hexdigest()
+    raw = password.encode("utf-8")
+    if not 8 <= len(raw) <= 72:
+        raise HTTPException(status_code=422, detail="La contraseña debe tener entre 8 y 72 bytes UTF-8")
+    return bcrypt.hashpw(raw, bcrypt.gensalt(rounds=12)).decode("ascii")
+
+def verify_password(password, stored):
+    try:
+        raw = password.encode("utf-8")
+        return len(raw) <= 72 and stored.startswith(("$2a$", "$2b$", "$2y$")) and bcrypt.checkpw(raw, stored.encode("ascii"))
+    except (ValueError, TypeError, AttributeError, UnicodeError):
+        return False
 
 # --- Esquemas de entrada ---
 class LoginRequest(BaseModel):
@@ -53,9 +65,7 @@ def login(datos: LoginRequest, conn=Depends(get_db_connection)):
         """, (datos.correo,))
         usuario = cur.fetchone()
 
-        # Acepta tanto texto plano (por si seeds.sql usa texto plano) como sha256
-        hash_ingresado = hash_password(datos.contrasena)
-        if not usuario or (usuario["contrasena_cifrada"] != datos.contrasena and usuario["contrasena_cifrada"] != hash_ingresado):
+        if not usuario or not verify_password(datos.contrasena, usuario["contrasena_cifrada"]):
             raise HTTPException(status_code=401, detail="Correo o contraseña incorrectos")
 
         if not usuario["activo"]:
@@ -75,6 +85,9 @@ def login(datos: LoginRequest, conn=Depends(get_db_connection)):
             perfil = cur.fetchone() or {}
 
         return {
+            "access_token": issue_token(usuario["id_usuario"]),
+            "token_type": "bearer",
+            "expires_in": 3600,
             "id_usuario": usuario["id_usuario"],
             "correo": usuario["correo"],
             "rol": usuario["rol"],
@@ -116,9 +129,12 @@ def registrar_egresado(datos: RegistroEgresadoRequest, conn=Depends(get_db_conne
         conn.commit()
         return {"mensaje": "Egresado registrado exitosamente", "id_usuario": id_usuario, "id_egresado": id_egresado}
 
-    except Exception as e:
+    except HTTPException:
         conn.rollback()
-        raise HTTPException(status_code=400, detail=f"Error al registrar egresado: {str(e)}")
+        raise
+    except Exception:
+        conn.rollback()
+        raise HTTPException(status_code=400, detail="No fue posible registrar el egresado; verifica los datos")
 
 @router.post("/registro/empresa")
 def registrar_empresa(datos: RegistroEmpresaRequest, conn=Depends(get_db_connection)):
@@ -169,6 +185,19 @@ def registrar_empresa(datos: RegistroEmpresaRequest, conn=Depends(get_db_connect
             "id_reclutador": id_reclutador
         }
 
-    except Exception as e:
+    except HTTPException:
         conn.rollback()
-        raise HTTPException(status_code=400, detail=f"Error al registrar empresa: {str(e)}")
+        raise
+    except Exception:
+        conn.rollback()
+        raise HTTPException(status_code=400, detail="No fue posible registrar la empresa; verifica los datos")
+
+@router.get("/me")
+def me(usuario=Depends(current_user)):
+    return usuario
+
+@router.post("/logout")
+def logout(credentials: HTTPAuthorizationCredentials = Depends(bearer)):
+    if credentials:
+        revoke_token(credentials.credentials)
+    return {"mensaje": "Sesion cerrada"}

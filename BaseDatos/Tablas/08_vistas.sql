@@ -1,42 +1,42 @@
--- Vista 1: Resumen de Egresados y sus Carreras (Útil para la universidad)
+-- Vista 1: Resumen de egresados y sus carreras.
 CREATE OR REPLACE VIEW vista_egresados_carreras AS
-SELECT 
-    ap.id_profile,
-    ap.first_name,
-    ap.last_name,
-    d.name AS carrera,
-    f.name AS facultad,
-    ad.gpa AS promedio
-FROM alumni_profiles ap
-JOIN alumni_degrees ad ON ap.id_profile = ad.id_profile
-JOIN degrees d ON ad.id_degree = d.id_degree
-JOIN faculties f ON d.id_faculty = f.id_faculty;
+SELECT
+    e.id_egresado,
+    e.nombres,
+    e.apellidos,
+    c.nombre AS carrera,
+    f.nombre AS facultad,
+    ec.promedio
+FROM egresados AS e
+JOIN egresados_carreras AS ec ON e.id_egresado = ec.id_egresado
+JOIN carreras AS c ON ec.id_carrera = c.id_carrera
+JOIN facultades AS f ON c.id_facultad = f.id_facultad;
 
--- Vista 2: Catálogo de Vacantes Publicadas Activas (Útil para los candidatos)
+-- Vista 2: Vacantes con estado publicado.
 CREATE OR REPLACE VIEW vista_vacantes_activas AS
-SELECT 
-    jp.id_job,
-    jp.title AS vacante,
-    c.name AS empresa,
-    jc.name AS categoria,
-    jp.modality AS modalidad,
-    jp.salary_max AS salario_maximo
-FROM job_postings jp
-JOIN companies c ON jp.id_company = c.id_company
-JOIN job_categories jc ON jp.id_category = jc.id_category
-WHERE jp.status = 'publicada';
+SELECT
+    v.id_vacante,
+    v.titulo AS vacante,
+    e.nombre AS empresa,
+    cv.nombre AS categoria,
+    v.modalidad,
+    v.sueldo_max AS salario_maximo
+FROM vacantes AS v
+JOIN empresas AS e ON v.id_empresa = e.id_empresa
+JOIN categorias_vacantes AS cv ON v.id_categoria = cv.id_categoria
+WHERE v.estatus = 'publicada';
 
--- Vista 3: Seguimiento de Estados de Postulaciones (Útil para los reclutadores)
+-- Vista 3: Seguimiento de estados de postulaciones.
 CREATE OR REPLACE VIEW vista_estado_postulaciones AS
-SELECT 
-    a.id_application,
-    ap.first_name || ' ' || ap.last_name AS candidato,
-    jp.title AS vacante,
-    c.name AS empresa,
-    ast.name AS estado_actual,
-    a.applied_at AS fecha_postulacion
-FROM applications a
-JOIN alumni_profiles ap ON a.id_profile = ap.id_profile
-JOIN job_postings jp ON a.id_job = jp.id_job
-JOIN companies c ON jp.id_company = c.id_company
-JOIN application_statuses ast ON a.id_status = ast.id_status;
+SELECT
+    p.id_postulacion,
+    CONCAT(e.nombres, ' ', e.apellidos) AS candidato,
+    v.titulo AS vacante,
+    em.nombre AS empresa,
+    ep.nombre AS estado_actual,
+    p.fecha_postulacion
+FROM postulaciones AS p
+JOIN egresados AS e ON p.id_egresado = e.id_egresado
+JOIN vacantes AS v ON p.id_vacante = v.id_vacante
+JOIN empresas AS em ON v.id_empresa = em.id_empresa
+JOIN estados_postulacion AS ep ON p.id_estado = ep.id_estado;

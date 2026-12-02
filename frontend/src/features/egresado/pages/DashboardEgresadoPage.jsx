@@ -1,16 +1,28 @@
 import { logout } from '../../../api'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { listaPortal, perfilPortal } from '../portal'
 import { Link } from 'react-router-dom'
-
-const resumen = [
-  { titulo: 'Postulaciones enviadas', cantidad: '08', icono: 'bi-send', color: '#526A7E' },
-  { titulo: 'En revisión', cantidad: '03', icono: 'bi-hourglass-split', color: '#B58A4B' },
-  { titulo: 'Vacantes guardadas', cantidad: '05', icono: 'bi-bookmark', color: '#68856F' },
-]
 
 function DashboardEgresadoPage() {
   const [menuAbierto, setMenuAbierto] = useState(false)
+  const [perfil,setPerfil] = useState(null)
+  const [postulaciones,setPostulaciones] = useState(null)
+  const [error,setError] = useState('')
+  useEffect(()=>{
+    const ctrl=new AbortController()
+    Promise.all([perfilPortal(ctrl.signal),listaPortal('postulaciones',ctrl.signal)])
+      .then(([p,ps])=>{setPerfil(p);setPostulaciones(ps)})
+      .catch(e=>{if(e.name!=='AbortError')setError(e.message)})
+    return ()=>ctrl.abort()
+  },[])
+  const nombre=perfil?`${perfil.personal.nombres} ${perfil.personal.apellidos}`:'Usuario egresado'
+  const encuesta=perfil?.ultima_encuesta
+  const resumen=[
+    {titulo:'Postulaciones registradas',cantidad:postulaciones?.length??'—',icono:'bi-send',color:'#526A7E'},
+    {titulo:'En revisión',cantidad:postulaciones?.filter(p=>p.estado==='en_revision').length??'—',icono:'bi-hourglass-split',color:'#B58A4B'},
+    {titulo:'Postulaciones activas',cantidad:postulaciones?.filter(p=>!p.es_final&&p.estado!=='retirada').length??'—',icono:'bi-clipboard-check',color:'#68856F'},
+  ]
   const menu = [
     { texto: 'Inicio', icono: 'bi-grid', destino: '#inicio' },
     { texto: 'Buscar vacantes', icono: 'bi-briefcase', destino: '/egresado/oportunidades' },
@@ -97,7 +109,7 @@ function DashboardEgresadoPage() {
 
             <div className="d-flex align-items-center gap-3">
               <div className="text-end">
-                <strong className="d-block">Usuario egresado</strong>
+                <strong className="d-block">{nombre}</strong>
                 <small className="text-secondary">Cuenta de egresado</small>
               </div>
               <div
@@ -110,7 +122,9 @@ function DashboardEgresadoPage() {
           </div>
 
           <div className="mb-4">
-            <h4>¡Bienvenido!</h4>
+            <h4>¡Bienvenido{perfil?`, ${perfil.personal.nombres}`:''}!</h4>
+            {error&&<div className="alert alert-danger" role="alert">{error}</div>}
+            {!perfil&&!error&&<p className="text-secondary">Cargando tus datos…</p>}
             <p className="text-secondary">
               Este es tu espacio para dar seguimiento a tu desarrollo profesional.
             </p>
@@ -164,27 +178,14 @@ function DashboardEgresadoPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td>Desarrollador junior</td>
-                        <td>Empresa Demo</td>
-                        <td><span className="badge text-bg-warning">En revisión</span></td>
-                      </tr>
-                      <tr>
-                        <td>Analista de sistemas</td>
-                        <td>Compañía Ejemplo</td>
-                        <td><span className="badge text-bg-success">Aceptada</span></td>
-                      </tr>
-                      <tr>
-                        <td>Soporte técnico</td>
-                        <td>Empresa Prueba</td>
-                        <td><span className="badge text-bg-secondary">Enviada</span></td>
-                      </tr>
+                      {(postulaciones||[]).slice(0,5).map(p=><tr key={p.id_postulacion}><td>{p.puesto}</td><td>{p.empresa}</td><td><span className="badge text-bg-secondary">{p.nombre_estado||p.estado}</span></td></tr>)}
+                      {postulaciones?.length===0&&<tr><td colSpan="3" className="text-secondary">Aún no tienes postulaciones.</td></tr>}
                     </tbody>
                   </table>
                 </div>
 
                 <small className="text-secondary">
-                  Información de ejemplo para el diseño.
+                  Datos de PostgreSQL mediante FastAPI.
                 </small>
               </div>
             </div>
@@ -229,14 +230,14 @@ function DashboardEgresadoPage() {
                     <i className="bi bi-person-fill fs-3"></i>
                   </div>
                   <div>
-                    <strong>Usuario egresado</strong>
-                    <p className="text-secondary small mb-0">Información de ejemplo</p>
+                    <strong>{nombre}</strong>
+                    <p className="text-secondary small mb-0">Información de tu cuenta</p>
                   </div>
                 </div>
                 <hr />
-                <p className="mb-2"><strong>Correo:</strong> usuario@ejemplo.com</p>
-                <p className="mb-2"><strong>Carrera:</strong> Ingeniería en Computación</p>
-                <p className="mb-0"><strong>Generación:</strong> 2024</p>
+                <p className="mb-2"><strong>Correo:</strong> {perfil?.personal.correo||'—'}</p>
+                <p className="mb-2"><strong>Carrera:</strong> {perfil?.carreras.map(c=>c.carrera).join(' · ')||'—'}</p>
+                <p className="mb-0"><strong>Generación:</strong> {perfil?.carreras.map(c=>`${c.anio_inicio}–${c.anio_graduacion??'sin egreso'}`).join(' · ')||'—'}</p>
 
                 <Link
                   to="/egresado/perfil"
@@ -256,15 +257,14 @@ function DashboardEgresadoPage() {
                 <div className="rounded-3 p-3 mb-3" style={{ background: '#F7F3EB' }}>
                   <div className="d-flex justify-content-between align-items-center">
                     <strong>Situación laboral</strong>
-                    <span className="badge text-bg-info">En búsqueda</span>
+                    <span className="badge text-bg-info">{encuesta?(encuesta.tiene_empleo?'Con empleo':'Sin empleo'):'Sin datos'}</span>
                   </div>
                   <p className="text-secondary small mb-0 mt-2">
-                    Aquí podrás consultar y actualizar tu situación laboral.
+                    {encuesta?`Última encuesta registrada: ${encuesta.anio}. No necesariamente refleja la situación actual.`:'No hay una encuesta laboral registrada para esta cuenta.'}
                   </p>
                 </div>
                 <p className="text-secondary mb-0">
-                  El módulo permitirá registrar información sobre tu desarrollo
-                  profesional después de egresar.
+                  Consulta de seguimiento disponible. La captura de nuevas encuestas aún está pendiente de integración.
                 </p>
               </div>
             </div>

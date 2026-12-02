@@ -70,3 +70,35 @@ h1, h2, h3, h4, h5, h6 {
 hr {
   border-color: #D8C5AC;
 }
+
+/* Menú lateral de los paneles: fijo en pantallas grandes,
+   se desliza desde la izquierda en celular y tableta. */
+.alumni-sidebar {
+  width: 250px;
+  min-width: 250px;
+  background: var(--alumni-navy);
+}
+
+@media (max-width: 991.98px) {
+  .alumni-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1045;
+    overflow-y: auto;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+  }
+
+  .alumni-sidebar.abierto {
+    transform: translateX(0);
+  }
+
+  .alumni-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    background: rgba(0, 0, 0, 0.45);
+  }
+}

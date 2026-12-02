@@ -31,7 +31,7 @@ function InicioPage() {
               al desarrollo profesional.
             </p>
 
-            <div className="d-flex gap-3 mt-4">
+            <div className="d-flex flex-wrap gap-3 mt-4">
               <Link to="/login" className="btn btn-primary btn-lg">
                 Iniciar sesión
               </Link>

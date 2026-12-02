@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 const leerDatos = (clave, respaldo = []) => {
   try {
@@ -178,6 +179,11 @@ function ReportesPage() {
 
   return (
     <div className="container-fluid py-4 px-3 px-md-4">
+      <Link to="/admin/dashboard" className="btn btn-outline-secondary btn-sm mb-3">
+        <i className="bi bi-arrow-left me-1"></i>
+        Volver al panel
+      </Link>
+
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
           <h2 className="fw-bold mb-1">Reportes y estadísticas</h2>

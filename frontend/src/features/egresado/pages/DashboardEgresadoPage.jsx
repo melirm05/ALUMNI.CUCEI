@@ -1,4 +1,5 @@
 ﻿
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 const resumen = [
@@ -8,6 +9,7 @@ const resumen = [
 ]
 
 function DashboardEgresadoPage() {
+  const [menuAbierto, setMenuAbierto] = useState(false)
   const menu = [
     { texto: 'Inicio', icono: 'bi-grid', destino: '#inicio' },
     { texto: 'Buscar vacantes', icono: 'bi-briefcase', destino: '/egresado/oportunidades' },
@@ -18,9 +20,15 @@ function DashboardEgresadoPage() {
 
   return (
     <div className="d-flex min-vh-100" style={{ background: '#F7F3EB' }}>
+      {menuAbierto && (
+        <div
+          className="alumni-backdrop d-lg-none"
+          onClick={() => setMenuAbierto(false)}
+        ></div>
+      )}
+
       <aside
-        className="d-flex flex-column p-3 text-white flex-shrink-0"
-        style={{ width: '250px', background: '#20364F' }}
+        className={`alumni-sidebar d-flex flex-column p-3 text-white flex-shrink-0 ${menuAbierto ? 'abierto' : ''}`}
       >
         <div className="mb-5 px-2">
           <h4 className="text-white mb-1">ALUMNI</h4>
@@ -36,6 +44,7 @@ function DashboardEgresadoPage() {
             <Link
               key={item.texto}
               to={item.destino}
+              onClick={() => setMenuAbierto(false)}
               className="text-white text-decoration-none rounded p-3 mb-2"
             >
               <i className={`bi ${item.icono} me-2`}></i>
@@ -45,6 +54,7 @@ function DashboardEgresadoPage() {
             <a
               key={item.texto}
               href={item.destino}
+              onClick={() => setMenuAbierto(false)}
               className="text-white text-decoration-none rounded p-3 mb-2"
               style={{ background: index === 0 ? '#526A7E' : 'transparent' }}
             >
@@ -63,6 +73,18 @@ function DashboardEgresadoPage() {
       </aside>
 
       <main className="flex-grow-1 p-3 p-md-4 p-lg-5" style={{ minWidth: 0 }}>
+        <div className="d-lg-none d-flex align-items-center gap-3 mb-4">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setMenuAbierto(true)}
+            aria-label="Abrir menú"
+          >
+            <i className="bi bi-list fs-5"></i>
+          </button>
+          <strong>ALUMNI</strong>
+        </div>
+
         <section id="inicio">
           <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-5">
             <div>

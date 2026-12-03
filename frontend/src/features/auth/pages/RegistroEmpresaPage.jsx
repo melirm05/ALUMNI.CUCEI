@@ -1,5 +1,6 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { api } from '../../../api'
 
 const inicial = {
   nombres: '',
@@ -12,9 +13,7 @@ const inicial = {
   empresa: '',
   rfc: '',
   industria: '',
-  descripcion: '',
   sitio_web: '',
-  sede: '',
   direccion: '',
   ciudad: '',
   estado: '',
@@ -24,12 +23,14 @@ function RegistroEmpresaPage() {
   const [form, setForm] = useState(inicial)
   const [errores, setErrores] = useState({})
   const [enviado, setEnviado] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+  const [errorServidor, setErrorServidor] = useState('')
 
   const cambiar = (e) => {
     const { name, value } = e.target
     setForm({ ...form, [name]: name === 'rfc' ? value.toUpperCase() : value })
     setErrores({ ...errores, [name]: '' })
-    setEnviado(false)
+    setErrorServidor('')
   }
 
   const validar = () => {
@@ -59,8 +60,6 @@ function RegistroEmpresaPage() {
     if (form.sitio_web && !/^https?:\/\/.+\..+/.test(form.sitio_web))
       nuevos.sitio_web = 'Incluye una dirección válida que comience con http:// o https://.'
 
-    if (!form.sede.trim() || form.sede.trim().length > 80)
-      nuevos.sede = 'Ingresa el nombre de la sede (máximo 80 caracteres).'
     if (!form.ciudad.trim() || form.ciudad.trim().length > 80)
       nuevos.ciudad = 'Ingresa una ciudad válida.'
     if (!form.estado.trim() || form.estado.trim().length > 80)
@@ -70,9 +69,38 @@ function RegistroEmpresaPage() {
     return Object.keys(nuevos).length === 0
   }
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault()
-    if (validar()) setEnviado(true)
+    if (ocupado || enviado) return
+    setErrorServidor('')
+    if (!validar()) return
+    setOcupado(true)
+    try {
+      await api('/auth/registro/empresa', {
+        method: 'POST', auth: false,
+        body: {
+          nombres: form.nombres.trim(),
+          apellidos: form.apellidos.trim(),
+          correo: form.correo.trim(),
+          contrasena: form.contrasena,
+          puesto: form.puesto.trim() || null,
+          telefono: form.telefono.trim() || null,
+          nombre_empresa: form.empresa.trim(),
+          rfc: form.rfc.trim(),
+          industria: form.industria.trim() || null,
+          sitio_web: form.sitio_web.trim() || null,
+          ciudad: form.ciudad.trim(),
+          estado: form.estado.trim(),
+          direccion: form.direccion.trim() || null
+        }
+      })
+      setEnviado(true)
+      setForm(prev => ({ ...prev, contrasena: '', confirmar: '' }))
+    } catch (e) {
+      setErrorServidor(e.message)
+    } finally {
+      setOcupado(false)
+    }
   }
 
   const campo = (nombre, etiqueta, opciones = {}) => (
@@ -109,11 +137,13 @@ function RegistroEmpresaPage() {
 
             {enviado && (
               <div className="alert alert-success">
-                ¡Formulario validado! El registro todavía no se guarda porque falta conectar el backend.
+                Empresa registrada correctamente. La verificación de la empresa queda pendiente. <Link to="/login">Iniciar sesión</Link>.
               </div>
             )}
 
+            {errorServidor && <div className="alert alert-danger" role="alert">{errorServidor}</div>}
             <form onSubmit={enviar} noValidate>
+              <fieldset disabled={ocupado || enviado}>
               <h5 className="mb-3">Datos de contacto</h5>
               <div className="row g-3 mb-4">
                 {campo('nombres', 'Nombre(s)', { max: 100 })}
@@ -132,22 +162,16 @@ function RegistroEmpresaPage() {
                 {campo('rfc', 'RFC', { max: 13 })}
                 {campo('industria', 'Industria o sector', { opcional: true, max: 80 })}
                 {campo('sitio_web', 'Sitio web', { opcional: true, max: 255 })}
-                <div className="col-12">
-                  <label className="form-label">Descripción (opcional)</label>
-                  <textarea
-                    className="form-control"
-                    name="descripcion"
-                    rows="3"
-                    value={form.descripcion}
-                    onChange={cambiar}
-                  />
-                </div>
               </div>
 
               <hr />
               <h5 className="mb-3">Sede principal</h5>
               <div className="row g-3 mb-4">
-                {campo('sede', 'Nombre de la sede', { max: 80 })}
+                <div className="col-md-6">
+                  <label className="form-label">Nombre de la sede</label>
+                  <input className="form-control" value="Sede Matriz" disabled />
+                  <small className="text-secondary">Se asigna automáticamente al registrar la empresa.</small>
+                </div>
                 {campo('ciudad', 'Ciudad', { max: 80 })}
                 {campo('estado', 'Estado', { max: 80 })}
                 {campo('direccion', 'Dirección', { opcional: true, max: 255 })}
@@ -157,9 +181,10 @@ function RegistroEmpresaPage() {
                 </div>
               </div>
 
-              <button type="submit" className="btn btn-primary w-100 py-2">
-                Validar registro
+              <button type="submit" className="btn btn-primary w-100 py-2" disabled={ocupado || enviado}>
+                {enviado ? 'Empresa registrada' : ocupado ? 'Registrando…' : 'Crear cuenta de empresa'}
               </button>
+              </fieldset>
             </form>
 
             <p className="text-center text-secondary mt-4 mb-0">

@@ -1,12 +1,13 @@
-﻿
-import { useState } from 'react'
+import { api, logout } from '../../../api'
+
+import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 const indicadores = [
-  { titulo: 'Egresados registrados', cantidad: '1,250', icono: 'bi-mortarboard', color: '#526A7E', ruta: '/admin/egresados' },
-  { titulo: 'Empresas registradas', cantidad: '85', icono: 'bi-building', color: '#68856F', ruta: '/admin/empresas' },
-  { titulo: 'Vacantes publicadas', cantidad: '142', icono: 'bi-briefcase', color: '#B58A4B', ruta: '/admin/vacantes' },
-  { titulo: 'Postulaciones', cantidad: '680', icono: 'bi-file-earmark-text', color: '#806A91', ruta: '/admin/postulaciones' },
+  { titulo: 'Egresados registrados', campo: 'total_egresados', icono: 'bi-mortarboard', color: '#526A7E', ruta: '/admin/egresados' },
+  { titulo: 'Empresas verificadas', campo: 'empresas_verificadas', icono: 'bi-building', color: '#68856F', ruta: '/admin/empresas' },
+  { titulo: 'Vacantes publicadas', campo: 'vacantes_activas', icono: 'bi-briefcase', color: '#B58A4B', ruta: '/admin/vacantes' },
+  { titulo: 'Postulaciones', campo: 'total_postulaciones', icono: 'bi-file-earmark-text', color: '#806A91', ruta: '/admin/postulaciones' },
 ]
 
 const menu = [
@@ -23,6 +24,9 @@ const menu = [
 
 function DashboardAdminPage() {
   const location = useLocation()
+  const [stats,setStats]=useState(null)
+  const [error,setError]=useState('')
+  useEffect(()=>{const c=new AbortController();api('/admin/dashboard',{signal:c.signal}).then(setStats).catch(e=>{if(e.name!=='AbortError')setError(e.message)});return ()=>c.abort()},[])
   const [menuAbierto, setMenuAbierto] = useState(false)
 
   return (
@@ -67,10 +71,10 @@ function DashboardAdminPage() {
         })}
 
         <div className="mt-auto pt-4">
-          <Link to="/login" className="text-white text-decoration-none p-3 d-block">
+          <button type="button" onClick={logout} className="btn text-white text-start w-100 p-3">
             <i className="bi bi-box-arrow-left me-2"></i>
             Cerrar sesión
-          </Link>
+          </button>
         </div>
       </aside>
 
@@ -112,6 +116,7 @@ function DashboardAdminPage() {
 
         <div className="mb-4">
           <h4>Resumen general</h4>
+          {error && <div className="alert alert-danger">{error}</div>}
           <p className="text-secondary">
             Indicadores principales de la plataforma.
           </p>
@@ -130,7 +135,7 @@ function DashboardAdminPage() {
                         style={{ color: item.color }}
                       ></i>
                     </div>
-                    <h2 className="mb-0">{item.cantidad}</h2>
+                    <h2 className="mb-0">{stats?.[item.campo] ?? '—'}</h2>
                     <small className="text-primary">Ver módulo →</small>
                   </div>
                 </div>
@@ -203,8 +208,7 @@ function DashboardAdminPage() {
             <h5>Estado de la plataforma</h5>
             <p className="text-secondary mb-0">
               Desde este panel podrás supervisar los registros, publicaciones y
-              actividad de los usuarios. Los indicadores mostrados son datos de
-              demostración y se conectarán a la información real posteriormente.
+              actividad de los usuarios. Los indicadores se consultan desde PostgreSQL. La actividad reciente es ilustrativa.
             </p>
           </div>
         </div>

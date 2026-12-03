@@ -1,30 +1,6 @@
-﻿import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-
-const carreras = [
-  'Licenciatura en Física',
-  'Licenciatura en Matemáticas',
-  'Licenciatura en Química',
-  'Químico Farmacéutico Biólogo',
-  'Ingeniería en Ciencia de Materiales',
-  'Ingeniería Civil',
-  'Ingeniería en Alimentos y Biotecnología',
-  'Ingeniería en Topografía Geomática',
-  'Ingeniería Industrial',
-  'Ingeniería Mecánica Eléctrica',
-  'Ingeniería Química',
-  'Ingeniería en Logística y Transporte',
-  'Ingeniería Informática',
-  'Ingeniería Biomédica',
-  'Ingeniería en Computación',
-  'Ingeniería en Electromovilidad y Autotrónica',
-  'Ingeniería en Electrónica y Sistemas Inteligentes',
-  'Ingeniería Fotónica',
-  'Ingeniería en Mecatrónica Inteligente',
-  'Ingeniería Robótica',
-  'Licenciatura en Desarrollo de Sistemas Web',
-  'Licenciatura en Tecnologías e Información',
-]
+import { api } from '../../../api'
 
 function RegistroEgresadoPage() {
   const [form, setForm] = useState({
@@ -43,11 +19,30 @@ function RegistroEgresadoPage() {
   const [errores, setErrores] = useState({})
   const [mostrarPassword, setMostrarPassword] = useState(false)
   const [mensaje, setMensaje] = useState('')
+  const [carreras, setCarreras] = useState([])
+  const [cargandoCarreras, setCargandoCarreras] = useState(true)
+  const [errorCarreras, setErrorCarreras] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [registrado, setRegistrado] = useState(false)
+  const [errorServidor, setErrorServidor] = useState('')
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    api('/catalogos/carreras', { auth: false, signal: ctrl.signal })
+      .then(datos => {
+        if (!Array.isArray(datos) || !datos.length) throw new Error('No hay carreras disponibles.')
+        setCarreras(datos)
+      })
+      .catch(e => { if (!ctrl.signal.aborted) setErrorCarreras(e.message) })
+      .finally(() => { if (!ctrl.signal.aborted) setCargandoCarreras(false) })
+    return () => ctrl.abort()
+  }, [])
 
   const cambiar = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value })
     setErrores({ ...errores, [e.target.name]: '' })
     setMensaje('')
+    setErrorServidor('')
   }
 
   const validar = () => {
@@ -67,7 +62,7 @@ function RegistroEgresadoPage() {
     if (form.telefono && !/^\d{10}$/.test(form.telefono))
       nuevos.telefono = 'El teléfono debe contener exactamente 10 números.'
 
-    if (!carreras.includes(form.carrera))
+    if (!carreras.some(c => String(c.id_carrera) === form.carrera))
       nuevos.carrera = 'Ingresa una carrera válida.'
 
     const inicio = Number(form.anio_inicio)
@@ -99,15 +94,38 @@ function RegistroEgresadoPage() {
     return Object.keys(nuevos).length === 0
   }
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault()
-
+    if (ocupado || registrado || cargandoCarreras || errorCarreras) return
+    setMensaje('')
+    setErrorServidor('')
     if (!validar()) {
       setMensaje('Revisa los campos señalados antes de continuar.')
       return
     }
-
-    setMensaje('¡Datos validados! El siguiente paso será conectar el registro con el servidor.')
+    setOcupado(true)
+    try {
+      await api('/auth/registro/egresado', {
+        method: 'POST', auth: false,
+        body: {
+          nombres: form.nombres.trim(),
+          apellidos: form.apellidos.trim(),
+          correo: form.correo.trim(),
+          contrasena: form.contrasena,
+          telefono: form.telefono.trim() || null,
+          id_carrera: Number(form.carrera),
+          anio_inicio: Number(form.anio_inicio),
+          anio_graduacion: Number(form.anio_graduacion),
+          promedio: form.promedio === '' ? null : Number(form.promedio)
+        }
+      })
+      setRegistrado(true)
+      setForm(prev => ({ ...prev, contrasena: '', confirmar: '' }))
+    } catch (e) {
+      setErrorServidor(e.message)
+    } finally {
+      setOcupado(false)
+    }
   }
 
   return (
@@ -122,7 +140,11 @@ function RegistroEgresadoPage() {
           </div>
 
           <div className="card border-0 shadow-sm p-4 p-md-5">
+            {errorCarreras && <div className="alert alert-danger" role="alert">No se pudo cargar el catálogo: {errorCarreras}. Recarga la página.</div>}
+            {errorServidor && <div className="alert alert-danger" role="alert">{errorServidor}</div>}
+            {registrado && <div className="alert alert-success" role="status">Cuenta registrada correctamente. <Link to="/login">Iniciar sesión</Link>.</div>}
             <form onSubmit={enviar} noValidate>
+              <fieldset disabled={ocupado || registrado}>
               <h5 className="fw-bold mb-3">Datos personales</h5>
 
               <div className="row g-3">
@@ -159,35 +181,12 @@ function RegistroEgresadoPage() {
                 <div className="col-12">
                   <label className="form-label">Carrera *</label>
                   <select name="carrera" className="form-select" value={form.carrera} onChange={cambiar}>
-                    <option value="">Selecciona tu carrera</option>
-                    <optgroup label="Ciencias Básicas">
-                      <option value="Licenciatura en Física">Licenciatura en Física</option>
-                      <option value="Licenciatura en Matemáticas">Licenciatura en Matemáticas</option>
-                      <option value="Licenciatura en Química">Licenciatura en Química</option>
-                      <option value="Químico Farmacéutico Biólogo">Químico Farmacéutico Biólogo</option>
-                      <option value="Ingeniería en Ciencia de Materiales">Ingeniería en Ciencia de Materiales</option>
-                    </optgroup>
-                    <optgroup label="Ingenierías">
-                      <option value="Ingeniería Civil">Ingeniería Civil</option>
-                      <option value="Ingeniería en Alimentos y Biotecnología">Ingeniería en Alimentos y Biotecnología</option>
-                      <option value="Ingeniería en Topografía Geomática">Ingeniería en Topografía Geomática</option>
-                      <option value="Ingeniería Industrial">Ingeniería Industrial</option>
-                      <option value="Ingeniería Mecánica Eléctrica">Ingeniería Mecánica Eléctrica</option>
-                      <option value="Ingeniería Química">Ingeniería Química</option>
-                      <option value="Ingeniería en Logística y Transporte">Ingeniería en Logística y Transporte</option>
-                    </optgroup>
-                    <optgroup label="Tecnologías para la Integración Ciber-Humana">
-                      <option value="Ingeniería Informática">Ingeniería Informática</option>
-                      <option value="Ingeniería Biomédica">Ingeniería Biomédica</option>
-                      <option value="Ingeniería en Computación">Ingeniería en Computación</option>
-                      <option value="Ingeniería en Electromovilidad y Autotrónica">Ingeniería en Electromovilidad y Autotrónica</option>
-                      <option value="Ingeniería en Electrónica y Sistemas Inteligentes">Ingeniería en Electrónica y Sistemas Inteligentes</option>
-                      <option value="Ingeniería Fotónica">Ingeniería Fotónica</option>
-                      <option value="Ingeniería en Mecatrónica Inteligente">Ingeniería en Mecatrónica Inteligente</option>
-                      <option value="Ingeniería Robótica">Ingeniería Robótica</option>
-                      <option value="Licenciatura en Desarrollo de Sistemas Web">Licenciatura en Desarrollo de Sistemas Web</option>
-                      <option value="Licenciatura en Tecnologías e Información">Licenciatura en Tecnologías e Información</option>
-                    </optgroup>
+                    <option value="">{cargandoCarreras ? 'Cargando carreras…' : 'Selecciona tu carrera'}</option>
+                    {carreras.map(c => (
+                      <option key={c.id_carrera} value={String(c.id_carrera)}>
+                        {c.nombre}{c.facultad ? ` — ${c.facultad}` : ''}
+                      </option>
+                    ))}
                   </select>
                   {errores.carrera && <small className="text-danger">{errores.carrera}</small>}
                 </div>
@@ -239,9 +238,10 @@ function RegistroEgresadoPage() {
                 </div>
               )}
 
-              <button type="submit" className="btn btn-primary btn-lg w-100">
-                Crear mi cuenta
+              <button type="submit" className="btn btn-primary btn-lg w-100" disabled={ocupado || registrado || cargandoCarreras || !!errorCarreras || !carreras.length}>
+                {registrado ? 'Cuenta registrada' : ocupado ? 'Registrando…' : 'Crear mi cuenta'}
               </button>
+              </fieldset>
             </form>
 
             <div className="text-center mt-4">
@@ -258,4 +258,3 @@ function RegistroEgresadoPage() {
 }
 
 export default RegistroEgresadoPage
-

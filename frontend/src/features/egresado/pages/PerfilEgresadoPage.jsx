@@ -27,6 +27,37 @@ export default function PerfilEgresadoPage() {
     const cv=await api(`/modulos/curriculums/${perfil.personal.id_egresado}`,{method:perfil.cv?'PUT':'POST',body})
     setPerfil(p=>({...p,cv}));cargarCV(cv);setMensaje('Currículum guardado correctamente en MongoDB.')
   }catch(e){setError(e.message)}finally{setOcupado(false)}}
+  async function eliminarCV() {
+  if (ocupado || !perfil?.cv) return
+
+  const confirmar = window.confirm(
+    '¿Estás seguro de eliminar tu currículum? Esta acción no se puede deshacer.'
+  )
+
+  if (!confirmar) return
+
+  setOcupado(true)
+  setError('')
+  setMensaje('')
+
+  try {
+    await api(
+      `/modulos/curriculums/${perfil.personal.id_egresado}`,
+      { method: 'DELETE' }
+    )
+
+    setPerfil(prev => ({ ...prev, cv: null }))
+    cargarCV(null)
+
+    setMensaje(
+      'Currículum eliminado correctamente de MongoDB.'
+    )
+  } catch (e) {
+    setError(e.message)
+  } finally {
+    setOcupado(false)
+  }
+}
   const p=perfil?.personal
   return <main className="container py-4"><div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4"><div><h2 className="fw-bold">Mi perfil</h2><p className="text-muted">Información académica de PostgreSQL y currículum de MongoDB.</p></div><Link to="/egresado/dashboard" className="btn btn-outline-secondary">Volver al inicio</Link></div>
     {error&&<div className="alert alert-danger" role="alert">{error}</div>}{mensaje&&<div className="alert alert-success" role="status">{mensaje}</div>}{!perfil&&!error&&<p>Cargando perfil…</p>}
@@ -38,7 +69,22 @@ export default function PerfilEgresadoPage() {
       <h5>Habilidades</h5>{!habilidades.length&&<p className="text-secondary">Sin habilidades registradas.</p>}{!compatibles&&<p className="text-secondary">Estas habilidades contienen atributos adicionales; se conservan sin modificar.</p>}
       <div className="d-flex flex-wrap gap-2 mb-3">{habilidades.map((h,i)=><span className="badge text-bg-light border p-2" key={i}>{h.name}{h.level?` · ${h.level}`:''}{compatibles&&<button type="button" className="btn btn-sm ms-2 p-0" aria-label={`Quitar ${h.name}`} onClick={()=>{setHabilidades(prev=>prev.filter((_,j)=>j!==i));setSkillsDirty(true)}}>×</button>}</span>)}</div>
       {compatibles&&<div className="input-group mb-4"><input aria-label="Nueva habilidad" className="form-control" maxLength={150} value={nueva} onChange={e=>setNueva(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();agregar()}}} placeholder="Ej. Python"/><button type="button" className="btn btn-outline-primary" onClick={agregar} disabled={!nueva.trim()||habilidades.length>=100||habilidades.some(h=>h.name.toLowerCase()===nueva.trim().toLowerCase())}>Agregar habilidad</button></div>}
-      <p className="small text-secondary">La experiencia, educación, certificaciones, idiomas y proyectos existentes se conservan. La carga de archivos PDF aún no está implementada.</p><button className="btn btn-primary" type="submit">{ocupado?'Guardando…':'Guardar currículum'}</button></fieldset></form>
+      <p className="small text-secondary">La experiencia, educación, certificaciones, idiomas y proyectos existentes se conservan. La carga de archivos PDF aún no está implementada.</p><div className="d-flex flex-wrap gap-2">
+  <button className="btn btn-primary" type="submit">
+    {ocupado ? 'Procesando…' : 'Guardar currículum'}
+  </button>
+
+  {perfil.cv && (
+    <button
+      type="button"
+      className="btn btn-outline-danger"
+      onClick={eliminarCV}
+      disabled={ocupado}
+    >
+      Eliminar currículum
+    </button>
+  )}
+</div></fieldset></form>
     </div></div>}
   </main>
 }

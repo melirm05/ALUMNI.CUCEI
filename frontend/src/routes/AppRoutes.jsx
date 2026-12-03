@@ -12,6 +12,7 @@ import RegistroEmpresaPage from '../features/auth/pages/RegistroEmpresaPage'
 // Paneles principales
 import DashboardEgresadoPage from '../features/egresado/pages/DashboardEgresadoPage'
 import DashboardEmpresaPage from '../features/reclutador/pages/DashboardEmpresaPage'
+import PostulacionesEmpresaPage from '../features/reclutador/pages/PostulacionesEmpresaPage'
 import DashboardAdminPage from '../features/admin/pages/DashboardAdminPage'
 
 // Módulos del egresado
@@ -68,6 +69,12 @@ function AppRoutes() {
       <Route path="/admin/vacantes" element={<ProtectedRoute role="administrador"><VacantesPage /></ProtectedRoute>} />
       <Route path="/admin/vacantes/nueva" element={<ProtectedRoute role="administrador"><NuevaVacantePage /></ProtectedRoute>} />
       <Route path="/admin/vacantes/editar/:id" element={<ProtectedRoute role="administrador"><EditarVacantePage /></ProtectedRoute>} />
+
+      <Route path="/empresa/vacantes" element={<ProtectedRoute role="reclutador"><VacantesPage empresa /></ProtectedRoute>} />
+      <Route path="/empresa/vacantes/nueva" element={<ProtectedRoute role="reclutador"><NuevaVacantePage empresa /></ProtectedRoute>} />
+      <Route path="/empresa/vacantes/editar/:id" element={<ProtectedRoute role="reclutador"><EditarVacantePage empresa /></ProtectedRoute>} />
+
+      <Route path="/empresa/postulaciones" element={<ProtectedRoute role="reclutador"><PostulacionesEmpresaPage /></ProtectedRoute>} />
 
       {/* Ruta no encontrada */}
       <Route path="*" element={<Navigate to="/" replace />} />

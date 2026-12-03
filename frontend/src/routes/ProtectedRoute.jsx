@@ -13,6 +13,6 @@ export default function ProtectedRoute({role, children}) {
   if(state.error) return <main className="container py-5"><div className="alert alert-danger">{state.error}</div><button className="btn btn-primary" onClick={logout}>Volver a iniciar sesión</button></main>
   if(!state.user) return <main className="container py-5">Verificando sesión…</main>
   if(String(state.user.rol).toLowerCase()!==role) return <Navigate to={homeForRole(state.user.rol)||'/login'} replace />
-  const live = ['/admin/dashboard','/admin/vacantes','/admin/vacantes/nueva','/egresado/dashboard','/egresado/oportunidades','/egresado/postulaciones','/egresado/perfil'].includes(location.pathname)||location.pathname.startsWith('/admin/vacantes/editar/')
+  const live = ['/empresa/dashboard','/empresa/postulaciones','/empresa/vacantes','/empresa/vacantes/nueva','/admin/dashboard','/admin/vacantes','/admin/vacantes/nueva','/egresado/dashboard','/egresado/oportunidades','/egresado/postulaciones','/egresado/perfil'].includes(location.pathname)||location.pathname.startsWith('/admin/vacantes/editar/')||location.pathname.startsWith('/empresa/vacantes/editar/')
   return <>{!live && <div className="alert alert-warning mb-0 rounded-0">Pantalla de prototipo: sus datos y acciones todavía no están conectados a la API.</div>}{children}</>
 }
